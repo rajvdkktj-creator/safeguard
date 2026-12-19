@@ -14,13 +14,18 @@ class LockService : AccessibilityService() {
         if (e == null) return
         val pkg = e.packageName?.toString() ?: return
         if (pkg == packageName) return
-        val watched = pkg.contains("settings") || pkg.contains("packageinstaller") ||
+        if (Lock.isUnlocked(this)) return
+        val installer = pkg.contains("packageinstaller")
+        val watched = installer || pkg.contains("settings") ||
             pkg.contains("securitycenter") || pkg.contains("permissioncontroller")
         if (!watched) return
-        if (Lock.isUnlocked(this)) return
         val now = System.currentTimeMillis()
         if (now - lastCheck < 250) return
         lastCheck = now
+        if (installer) {
+            block()
+            return
+        }
         val root = rootInActiveWindow ?: return
         if (hit(root, 0)) block()
     }
