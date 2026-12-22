@@ -96,17 +96,31 @@ class MainActivity : Activity() {
             })
         }
 
-        box.addView(tv("3) Settings 5 minute ke liye kholni ho"))
+        val left = Lock.freeLeft(this)
+        val status = if (left > 0) {
+            "Aaj ke free unlock baaki: " + left + " / " + Lock.MAX_FREE
+        } else {
+            val ms = Lock.resetInMs(this)
+            "Free unlock khatam. Reset: " + (ms / 3_600_000L) + " ghante " + ((ms / 60_000L) % 60L) + " minute baad. Tab tak dost ka password."
+        }
+        box.addView(tv("3) Free unlock (5 min)\n" + status))
+        box.addView(btn("Free unlock (5 min)") {
+            if (Lock.useFree(this)) toast("5 minute shuru. Accessibility aur uninstall band rahenge.")
+            else toast("Aaj ke 5 free unlock khatam. Dost ka password chahiye.")
+            render()
+        })
+
+        box.addView(tv("4) Dost ke password se full unlock (5 min)"))
         val u = pw("Password")
         box.addView(u)
-        box.addView(btn("Unlock (5 min)") {
+        box.addView(btn("Full unlock (5 min)") {
             if (Lock.check(this, u.text.toString())) {
-                Lock.unlock(this)
-                toast("5 minute ke liye khula")
+                Lock.unlockFull(this)
+                toast("5 minute ke liye sab khula")
             } else toast("Galat password")
         })
 
-        box.addView(tv("4) Password badlo"))
+        box.addView(tv("5) Password badlo"))
         val o = pw("Purana password")
         val n = pw("Naya password")
         box.addView(o)
