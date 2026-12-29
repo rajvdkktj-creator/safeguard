@@ -17,15 +17,6 @@ class LockService : AccessibilityService() {
     private var lastToast = 0L
     private val handler = Handler(Looper.getMainLooper())
 
-    private val lockedWords = listOf(
-        "safeguard", "private dns provider hostname", "usb debugging",
-        "automatic date", "auto date", "network-provided time", "set date"
-    )
-    private val criticalWords = listOf(
-        "accessibility", "uninstall", "force stop", "disable",
-        "clear data", "clear storage", "use safeguard"
-    )
-
     private val watchdog = object : Runnable {
         override fun run() {
             try { keepVpn() } catch (e: Exception) { }
@@ -56,6 +47,25 @@ class LockService : AccessibilityService() {
         }
     }
 
+    private fun anyOf(t: String, vararg w: String): Boolean = w.any { t.contains(it) }
+
+    private fun isBad(t: String, light: Boolean): Boolean {
+        val s = t.contains("safeguard")
+        if (light) {
+            return s && anyOf(
+                t, "accessibility", "uninstall", "force stop", "force close",
+                "disable", "clear data", "clear storage", "use safeguard"
+            )
+        }
+        if (s && anyOf(
+                t, "uninstall", "force stop", "force close", "clear data",
+                "clear storage", "accessibility", "full control",
+                "add vpn", "always-on", "forget vpn", "vpn profile"
+            )
+        ) return true
+        return anyOf(t, "private dns provider hostname", "usb debugging", "automatic date", "network-provided time")
+    }
+
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         if (e == null) return
         val pkg = e.packageName?.toString() ?: return
@@ -72,13 +82,7 @@ class LockService : AccessibilityService() {
         val sb = StringBuilder()
         collect(root, 0, sb)
         val text = sb.toString()
-        val bad = if (installer) {
-            text.contains("safeguard")
-        } else if (Lock.isLight(this)) {
-            text.contains("safeguard") && criticalWords.any { text.contains(it) }
-        } else {
-            lockedWords.any { text.contains(it) }
-        }
+        val bad = if (installer) text.contains("safeguard") else isBad(text, Lock.isLight(this))
         if (bad) block()
     }
 
