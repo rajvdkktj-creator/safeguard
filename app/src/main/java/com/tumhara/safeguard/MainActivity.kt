@@ -1,6 +1,9 @@
 package com.tumhara.safeguard
 
 import android.app.Activity
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.os.Bundle
@@ -62,6 +65,18 @@ class MainActivity : Activity() {
         return s != null && s.contains(packageName)
     }
 
+    private fun alive(): Boolean {
+        val b = getSharedPreferences("safeguard", Context.MODE_PRIVATE).getLong("beat", 0L)
+        return System.currentTimeMillis() - b < 60_000L
+    }
+
+    private fun adminComp() = ComponentName(this, AdminReceiver::class.java)
+
+    private fun adminOn(): Boolean {
+        val d = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        return d.isAdminActive(adminComp())
+    }
+
     private fun render() {
         box.removeAllViews()
         if (!Lock.hasPassword(this)) renderSetup() else renderHome()
@@ -89,10 +104,23 @@ class MainActivity : Activity() {
         box.addView(tv("1) Porn filter"))
         box.addView(btn("Protection ON karo") { startVpn() })
 
-        box.addView(tv("2) Settings lock: " + if (a11yOn()) "ON hai" else "BAND hai"))
+        val lockStatus = if (!a11yOn()) "BAND hai (Accessibility ON karo)"
+        else if (alive()) "ON hai aur chal raha hai"
+        else "ON dikhta hai par CHAL NAHI RAHA (Vivo ne band kiya, Autostart aur Battery check karo)"
+        box.addView(tv("2) Settings lock: " + lockStatus))
         if (!a11yOn()) {
             box.addView(btn("Accessibility settings kholo") {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            })
+        }
+
+        box.addView(tv("3) Uninstall protection (Device admin): " + if (adminOn()) "ON hai" else "BAND hai"))
+        if (!adminOn()) {
+            box.addView(btn("Device admin ON karo") {
+                val i = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                i.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComp())
+                i.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "SafeGuard ko bina PIN ke hatne se rokta hai")
+                startActivity(i)
             })
         }
 
@@ -103,14 +131,14 @@ class MainActivity : Activity() {
             val ms = Lock.resetInMs(this)
             "Free unlock khatam. Reset: " + (ms / 3_600_000L) + " ghante " + ((ms / 60_000L) % 60L) + " minute baad. Tab tak dost ka PIN."
         }
-        box.addView(tv("3) Free unlock (5 min)\n" + status))
+        box.addView(tv("4) Free unlock (5 min)\n" + status))
         box.addView(btn("Free unlock (5 min)") {
-            if (Lock.useFree(this)) toast("5 minute shuru. Accessibility aur uninstall band rahenge.")
+            if (Lock.useFree(this)) toast("5 minute shuru. VPN, uninstall, Accessibility band rahenge.")
             else toast("Aaj ke 5 free unlock khatam. Dost ka PIN chahiye.")
             render()
         })
 
-        box.addView(tv("4) Dost ke PIN se full unlock (5 min)"))
+        box.addView(tv("5) Dost ke PIN se full unlock (5 min)"))
         val u = pin("PIN")
         box.addView(u)
         box.addView(btn("Full unlock (5 min)") {
@@ -120,7 +148,7 @@ class MainActivity : Activity() {
             } else toast("Galat PIN")
         })
 
-        box.addView(tv("5) PIN badlo"))
+        box.addView(tv("6) PIN badlo"))
         val o = pin("Purana PIN")
         val n = pin("Naya PIN")
         box.addView(o)
