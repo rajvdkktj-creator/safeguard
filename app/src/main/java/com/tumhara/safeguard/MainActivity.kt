@@ -39,10 +39,10 @@ class MainActivity : Activity() {
         return v
     }
 
-    private fun pw(h: String): EditText {
+    private fun pin(h: String): EditText {
         val e = EditText(this)
         e.hint = h
-        e.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        e.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
         return e
     }
 
@@ -68,15 +68,15 @@ class MainActivity : Activity() {
     }
 
     private fun renderSetup() {
-        box.addView(tv("Password set karo (2 baar). Recovery nahi hai, yaad rakhna."))
-        val a = pw("Naya password")
-        val b = pw("Dobara likho")
+        box.addView(tv("PIN set karo (2 baar, sirf number, kam se kam 4). Recovery nahi hai."))
+        val a = pin("Naya PIN")
+        val b = pin("Dobara likho")
         box.addView(a)
         box.addView(b)
-        box.addView(btn("Password save karo") {
+        box.addView(btn("PIN save karo") {
             val x = a.text.toString()
             val y = b.text.toString()
-            if (x.length < 4) toast("Kam se kam 4 akshar")
+            if (x.length < 4) toast("Kam se kam 4 digit")
             else if (x != y) toast("Dono alag hain")
             else {
                 Lock.setPassword(this, x)
@@ -101,36 +101,36 @@ class MainActivity : Activity() {
             "Aaj ke free unlock baaki: " + left + " / " + Lock.MAX_FREE
         } else {
             val ms = Lock.resetInMs(this)
-            "Free unlock khatam. Reset: " + (ms / 3_600_000L) + " ghante " + ((ms / 60_000L) % 60L) + " minute baad. Tab tak dost ka password."
+            "Free unlock khatam. Reset: " + (ms / 3_600_000L) + " ghante " + ((ms / 60_000L) % 60L) + " minute baad. Tab tak dost ka PIN."
         }
         box.addView(tv("3) Free unlock (5 min)\n" + status))
         box.addView(btn("Free unlock (5 min)") {
             if (Lock.useFree(this)) toast("5 minute shuru. Accessibility aur uninstall band rahenge.")
-            else toast("Aaj ke 5 free unlock khatam. Dost ka password chahiye.")
+            else toast("Aaj ke 5 free unlock khatam. Dost ka PIN chahiye.")
             render()
         })
 
-        box.addView(tv("4) Dost ke password se full unlock (5 min)"))
-        val u = pw("Password")
+        box.addView(tv("4) Dost ke PIN se full unlock (5 min)"))
+        val u = pin("PIN")
         box.addView(u)
         box.addView(btn("Full unlock (5 min)") {
             if (Lock.check(this, u.text.toString())) {
                 Lock.unlockFull(this)
                 toast("5 minute ke liye sab khula")
-            } else toast("Galat password")
+            } else toast("Galat PIN")
         })
 
-        box.addView(tv("5) Password badlo"))
-        val o = pw("Purana password")
-        val n = pw("Naya password")
+        box.addView(tv("5) PIN badlo"))
+        val o = pin("Purana PIN")
+        val n = pin("Naya PIN")
         box.addView(o)
         box.addView(n)
-        box.addView(btn("Password badlo") {
-            if (!Lock.check(this, o.text.toString())) toast("Purana password galat")
-            else if (n.text.length < 4) toast("Naya password chhota hai")
+        box.addView(btn("PIN badlo") {
+            if (!Lock.check(this, o.text.toString())) toast("Purana PIN galat")
+            else if (n.text.length < 4) toast("Naya PIN chhota hai")
             else {
                 Lock.setPassword(this, n.text.toString())
-                toast("Password badal gaya")
+                toast("PIN badal gaya")
                 render()
             }
         })
